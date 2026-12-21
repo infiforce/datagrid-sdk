@@ -57,14 +57,23 @@ After install:
 
 ## Authentication
 
-Provide API base URL and credential (`X-Internal-Service-Token`) via env or CLI flags:
+Human users should create a personal access key on the data console **Access Keys** page, then use AK/SK:
 
 ```bash
 export DATAGRID_BASE_URL="https://your-datagrid.example.com"
+export DATAGRID_ACCESS_KEY="..."
+export DATAGRID_ACCESS_SECRET="..."
+# optional: download another organization you belong to
+# export DATAGRID_ORG="org-name"
+```
+
+If both AK and SK are set, the client sends `X-Access-Key` / `X-Access-Secret` (and `X-Organization`, percent-encoded so non-ASCII names work, when `DATAGRID_ORG` is set). Existing ingest scripts can keep the legacy token:
+
+```bash
 export DATAGRID_API_TOKEN="data_xxxx.yyyy"
 ```
 
-Or pass `--base-url` / `--token` on the command line.
+CLI flags: `--access-key` / `--access-secret` / `--org`, or `--token`. Providing only AK or only the secret is an error.
 
 ## CLI
 
@@ -90,7 +99,7 @@ datagrid download dataset \
 
 | Option | Description |
 |--------|-------------|
-| `--base-url` / `--token` | API URL & credential; or `DATAGRID_*` env vars |
+| `--base-url` / `--access-key` / `--access-secret` / `--org` / `--token` | API URL and credentials; or `DATAGRID_*` env vars |
 | `--dataset-id` | Dataset UUID (required) |
 | `--formats` | Format aliases or exact `node_type`; skip episode if none match |
 | `--mode` | `sequential` (default: first hit) / `all` (every matched format) |
@@ -117,7 +126,8 @@ from datagrid import download_dataset
 
 result = download_dataset(
     base_url="https://your-datagrid.example.com",
-    token="data_xxxx.yyyy",
+    access_key="...",
+    access_secret="...",
     dataset_id="<dataset-uuid>",
     formats=["lerobot", "mcap"],
     mode="sequential",
@@ -135,7 +145,7 @@ Low-level client:
 ```python
 from datagrid import DatagridClient
 
-client = DatagridClient(base_url="...", token="...")
+client = DatagridClient(base_url="...", access_key="...", access_secret="...")
 detail = client.dataset_detail("<dataset-uuid>")
 ```
 

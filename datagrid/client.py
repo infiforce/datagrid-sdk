@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -11,18 +12,63 @@ class APIError(RuntimeError):
     pass
 
 
-class DatagridClient:
-    """Authenticated client using X-Internal-Service-Token (API credential)."""
+def resolve_auth_headers(
+    *,
+    token: str = "",
+    access_key: str = "",
+    access_secret: str = "",
+    organization: str = "",
+) -> dict[str, str]:
+    token = (token or "").strip()
+    access_key = (access_key or "").strip()
+    access_secret = (access_secret or "").strip()
+    organization = (organization or "").strip()
 
-    def __init__(self, base_url: str, token: str, timeout: float = 60.0):
+    if access_key or access_secret:
+        if not access_key or not access_secret:
+            raise ValueError("DATAGRID_ACCESS_KEY and DATAGRID_ACCESS_SECRET must both be set")
+        headers = {
+            "X-Access-Key": access_key,
+            "X-Access-Secret": access_secret,
+            "Accept": "application/json",
+        }
+        if organization:
+            # requests only sends latin-1 headers; the server percent-decodes.
+            headers["X-Organization"] = quote(organization, safe="")
+        return headers
+    if token:
+        return {
+            "X-Internal-Service-Token": token,
+            "Accept": "application/json",
+        }
+    raise ValueError(
+        "configure DATAGRID_ACCESS_KEY + DATAGRID_ACCESS_SECRET, or DATAGRID_API_TOKEN"
+    )
+
+
+class DatagridClient:
+    """Authenticated client using personal AK/SK or a legacy ingest API token."""
+
+    def __init__(
+        self,
+        base_url: str,
+        token: str = "",
+        timeout: float = 60.0,
+        *,
+        access_key: str = "",
+        access_secret: str = "",
+        organization: str = "",
+    ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.session = requests.Session()
         self.session.headers.update(
-            {
-                "X-Internal-Service-Token": token,
-                "Accept": "application/json",
-            }
+            resolve_auth_headers(
+                token=token,
+                access_key=access_key,
+                access_secret=access_secret,
+                organization=organization,
+            )
         )
 
     def _unwrap(self, resp: requests.Response) -> Any:
@@ -85,7 +131,6 @@ class DatagridClient:
             else:
                 body["task_template_ids"] = list(task_template_ids)
         if episode_ids:
-            # Server-side filter: EpisodeListRequest.EpisodeIDs (`ids`).
             cleaned = [str(x).strip() for x in episode_ids if str(x).strip()]
             if cleaned:
                 body["ids"] = cleaned
@@ -115,3 +160,4 @@ class DatagridClient:
 
     def file_download_url(self, file_id: str) -> dict[str, Any]:
         return self.get(f"/api/v1/file/{file_id}/download-url")
+
