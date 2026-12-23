@@ -57,14 +57,23 @@ pip install -e .
 
 ## 鉴权
 
-通过环境变量或 CLI 参数提供 API 地址与凭证（`X-Internal-Service-Token`）：
+个人下载请先在数据平台控制台「访问密钥」页创建 AK/SK：
 
 ```bash
 export DATAGRID_BASE_URL="https://your-datagrid.example.com"
+export DATAGRID_ACCESS_KEY="..."
+export DATAGRID_ACCESS_SECRET="..."
+# 可选：下载你所属的其他组织
+# export DATAGRID_ORG="org-name"
+```
+
+AK 与 SK 都配置时，请求发送 `X-Access-Key` / `X-Access-Secret`；设置了 `DATAGRID_ORG` 时再加 `X-Organization`（按 URL 百分号编码发送，中文组织名可直接填）。已有 ingest 脚本仍可只用旧 token：
+
+```bash
 export DATAGRID_API_TOKEN="data_xxxx.yyyy"
 ```
 
-也可在命令行传入：`--base-url` / `--token`。
+CLI 参数：`--access-key` / `--access-secret` / `--org`，或 `--token`。只给了 AK 或只给了 Secret 会直接报错。
 
 ## CLI 用法
 
@@ -90,7 +99,7 @@ datagrid download dataset \
 
 | 参数 | 说明 |
 |------|------|
-| `--base-url` / `--token` | API 地址与凭证；也可用 `DATAGRID_*` 环境变量 |
+| `--base-url` / `--access-key` / `--access-secret` / `--org` / `--token` | API 地址与凭证；也可用 `DATAGRID_*` 环境变量 |
 | `--dataset-id` | 数据集 UUID（必填） |
 | `--formats` | 格式别名或精确 `node_type`；某 episode 无匹配则跳过该条 |
 | `--mode` | `sequential`（默认，按优先级取第一个命中）/ `all`（全部命中格式） |
@@ -117,7 +126,8 @@ from datagrid import download_dataset
 
 result = download_dataset(
     base_url="https://your-datagrid.example.com",
-    token="data_xxxx.yyyy",
+    access_key="...",
+    access_secret="...",
     dataset_id="<dataset-uuid>",
     formats=["lerobot", "mcap"],
     mode="sequential",
@@ -135,7 +145,7 @@ result = download_dataset(
 ```python
 from datagrid import DatagridClient
 
-client = DatagridClient(base_url="...", token="...")
+client = DatagridClient(base_url="...", access_key="...", access_secret="...")
 detail = client.dataset_detail("<dataset-uuid>")
 ```
 

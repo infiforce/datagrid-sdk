@@ -263,7 +263,10 @@ def build_jobs(
 def download_dataset(
     *,
     base_url: str,
-    token: str,
+    token: str = "",
+    access_key: str = "",
+    access_secret: str = "",
+    organization: str = "",
     dataset_id: str,
     formats: list[str],
     mode: str = "sequential",
@@ -286,7 +289,14 @@ def download_dataset(
         raise ValueError("endpoint must be 'auto', 'internal', or 'public'")
 
     format_groups = resolve_formats(formats)
-    client = DatagridClient(base_url=base_url, token=token, timeout=timeout)
+    client = DatagridClient(
+        base_url=base_url,
+        token=token,
+        timeout=timeout,
+        access_key=access_key,
+        access_secret=access_secret,
+        organization=organization,
+    )
 
     detail = client.dataset_detail(dataset_id) or {}
     dataset_name = detail.get("dataset_name") or dataset_id

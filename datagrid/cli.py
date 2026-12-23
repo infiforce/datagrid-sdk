@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="download episode artifacts for a dataset",
         description=(
             "Download dataset episode files. "
-            "Auth uses API credential token via X-Internal-Service-Token."
+            "Auth uses personal AK/SK, or a legacy ingest API token."
         ),
     )
     ds.add_argument(
@@ -50,7 +50,22 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument(
         "--token",
         default=_env("DATAGRID_API_TOKEN"),
-        help="API credential (or DATAGRID_API_TOKEN)",
+        help="legacy API credential (or DATAGRID_API_TOKEN)",
+    )
+    ds.add_argument(
+        "--access-key",
+        default=_env("DATAGRID_ACCESS_KEY"),
+        help="personal access key (or DATAGRID_ACCESS_KEY)",
+    )
+    ds.add_argument(
+        "--access-secret",
+        default=_env("DATAGRID_ACCESS_SECRET"),
+        help="personal access secret (or DATAGRID_ACCESS_SECRET)",
+    )
+    ds.add_argument(
+        "--org",
+        default=_env("DATAGRID_ORG"),
+        help="optional organization for AK/SK (or DATAGRID_ORG)",
     )
     ds.add_argument("--dataset-id", required=True, help="dataset UUID")
     ds.add_argument(
@@ -139,11 +154,17 @@ def _run_download_dataset(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    if not args.token:
-        print(
-            "error: --token or DATAGRID_API_TOKEN is required",
-            file=sys.stderr,
+    try:
+        from datagrid.client import resolve_auth_headers
+
+        resolve_auth_headers(
+            token=args.token,
+            access_key=args.access_key,
+            access_secret=args.access_secret,
+            organization=args.org,
         )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.limit is not None and args.limit < 1:
         print("error: --limit must be >= 1", file=sys.stderr)
@@ -158,6 +179,9 @@ def _run_download_dataset(args: argparse.Namespace) -> int:
     result = download_dataset(
         base_url=args.base_url,
         token=args.token,
+        access_key=args.access_key,
+        access_secret=args.access_secret,
+        organization=args.org,
         dataset_id=args.dataset_id,
         formats=args.formats,
         mode=args.mode,
